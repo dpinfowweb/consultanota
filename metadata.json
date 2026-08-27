@@ -1,0 +1,6 @@
+{
+  "name": "Consulta e Recuperação NFC-e SEFAZ",
+  "description": "Sistema nacional para consulta, validação, recuperação e download em massa de arquivos XML de NFC-e por chave de acesso ou período de emissão.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
