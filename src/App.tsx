@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { NFCeDocument, SearchFilters, SefazStateStatus } from './types/nfce';
+import { UserSession } from './types/auth';
 import { repository } from './utils/mockNfceDatabase';
+import { authManager } from './utils/authManager';
 import { exportXMLsToZip, exportManifestToCSV, downloadSingleXML } from './utils/exporter';
+import { securityGuard } from './utils/securityGuard';
 import { Navbar } from './components/Navbar';
 import { SearchPanel } from './components/SearchPanel';
 import { NfceTable } from './components/NfceTable';
@@ -12,9 +15,12 @@ import { SefazStatusModal } from './components/SefazStatusModal';
 import { XmlImportModal } from './components/XmlImportModal';
 import { AuditReportModal } from './components/AuditReportModal';
 import { GenerateSampleModal } from './components/GenerateSampleModal';
+import { SecurityPanelModal } from './components/SecurityPanelModal';
+import { LoginModal } from './components/LoginModal';
 import {
   ShieldCheck, HardDriveDownload, Download, FileSpreadsheet, PackageCheck,
-  Search, Info, CheckCircle2, AlertCircle, RefreshCw, FileText, HelpCircle, Layers
+  Search, Info, CheckCircle2, AlertCircle, RefreshCw, FileText, HelpCircle, Layers,
+  Lock, EyeOff, ShieldAlert, Zap, Building2, User
 } from 'lucide-react';
 
 const INITIAL_FILTERS: SearchFilters = {
@@ -33,6 +39,7 @@ const INITIAL_FILTERS: SearchFilters = {
 };
 
 export default function App() {
+  const [session, setSession] = useState<UserSession>(() => authManager.getSession());
   const [documents, setDocuments] = useState<NFCeDocument[]>([]);
   const [sefazStatuses, setSefazStatuses] = useState<SefazStateStatus[]>([]);
   const [filters, setFilters] = useState<SearchFilters>(INITIAL_FILTERS);
@@ -41,6 +48,8 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Modals
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [showSefazStatus, setShowSefazStatus] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showSampleModal, setShowSampleModal] = useState(false);
@@ -49,17 +58,32 @@ export default function App() {
   const [viewDanfeDocs, setViewDanfeDocs] = useState<NFCeDocument[] | null>(null);
   const [auditDocs, setAuditDocs] = useState<NFCeDocument[] | null>(null);
 
-  // Load Initial Repository
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  // Initialize Security Guard and Data Repository
   useEffect(() => {
+    // Activate Anti-Theft, Anti-Inspect, and Anti-Scraping client listeners
+    securityGuard.init((threatMsg) => {
+      showToast(`🛡️ ${threatMsg}`);
+    });
+
     const allDocs = repository.getAll();
     setDocuments(allDocs);
     setSefazStatuses(repository.getSefazStatus());
     setSelectedKeys(new Set(allDocs.map((d) => d.chave)));
   }, []);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
+  const handleUpdateSession = (newSession: UserSession) => {
+    setSession(newSession);
+    if (newSession.isLoggedIn && newSession.user?.cnpj && newSession.preferences.autoFillUserCnpj) {
+      setFilters((prev) => ({
+        ...prev,
+        cnpjEmitente: newSession.user?.cnpj || prev.cnpjEmitente,
+      }));
+    }
   };
 
   const handleSearch = () => {
@@ -104,8 +128,8 @@ export default function App() {
     if (selectedDocs.length === 0) return;
 
     try {
-      await exportXMLsToZip(selectedDocs, true, `NFCe_Recuperadas_SEFAZ_${selectedDocs.length}_docs.zip`);
-      showToast(`Sucesso! Pacote ZIP com ${selectedDocs.length} arquivo(s) XML baixado com sucesso.`);
+      await exportXMLsToZip(selectedDocs, true, `XMLHUB_NFCe_${selectedDocs.length}_docs_protegido.zip`);
+      showToast(`Sucesso! Pacote ZIP com ${selectedDocs.length} arquivo(s) XML e Certificado de Autenticidade baixado.`);
     } catch (err: any) {
       showToast(`Erro ao gerar arquivo ZIP: ${err.message}`);
     }
@@ -114,7 +138,7 @@ export default function App() {
   const handleExportCsv = () => {
     const selectedDocs = documents.filter((d) => selectedKeys.has(d.chave));
     if (selectedDocs.length === 0) return;
-    exportManifestToCSV(selectedDocs, `Manifesto_NFCe_${selectedDocs.length}_docs.csv`);
+    exportManifestToCSV(selectedDocs, `Manifesto_XMLHUB_${selectedDocs.length}_docs.csv`);
     showToast(`Planilha CSV com ${selectedDocs.length} linha(s) baixada.`);
   };
 
@@ -163,8 +187,8 @@ export default function App() {
       
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-emerald-600 text-white font-medium text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 animate-bounce border border-emerald-400">
-          <CheckCircle2 className="w-4 h-4 text-white" />
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 border border-emerald-500/50 text-emerald-300 font-medium text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 animate-bounce">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -173,30 +197,48 @@ export default function App() {
       <Navbar
         totalCount={repository.getAll().length}
         onlineStatesCount={onlineStatesCount}
+        session={session}
+        onOpenLoginModal={() => setShowLoginModal(true)}
         onOpenSefazStatus={() => setShowSefazStatus(true)}
         onOpenImportModal={() => setShowImportModal(true)}
         onOpenSampleModal={() => setShowSampleModal(true)}
+        onOpenSecurityModal={() => setShowSecurityModal(true)}
         onResetData={handleResetData}
       />
 
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        {/* Banner Informar de Recuperação para Perda de HD */}
+        {/* Banner Informativo de Recuperação, Blindagem e Modo Opcional */}
         <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg">
           <div className="flex items-start gap-3.5">
             <div className="p-2.5 bg-teal-500/10 text-teal-400 border border-teal-500/20 rounded-xl mt-0.5">
               <HardDriveDownload className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <span>Recuperador de Documentos Fiscais NFC-e (Modelo 65)</span>
-                <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700">
-                  SEFAZ Brasil
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <span>XMLHUB - Recuperador e Central Segura de Documentos Fiscais</span>
+                </h2>
+                
+                {/* Optional Login Badge Indicator */}
+                <button
+                  type="button"
+                  onClick={() => setShowLoginModal(true)}
+                  className="text-[10px] bg-emerald-950/70 hover:bg-emerald-900/80 text-emerald-300 font-medium px-2.5 py-0.5 rounded-full border border-emerald-700/60 flex items-center gap-1 transition-all"
+                  title="Clique para alternar o modo de identificação"
+                >
+                  <Zap className="w-3 h-3 text-emerald-400" />
+                  <span>{session.isLoggedIn ? `Perfil: ${session.user?.companyName || session.user?.name}` : 'Login Opcional (Modo Rápido Ativo)'}</span>
+                </button>
+
+                <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700 flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3 text-emerald-400" /> Blindado
                 </span>
-              </h2>
+              </div>
+
               <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                Se você perdeu seus arquivos XML por <strong>formatação de HD, vírus ou troca de computador</strong>, informe a chave de acesso de 44 dígitos ou consulte pelo período de emissão para resgatar, visualizar o DANFE e exportar todos os arquivos XML em lote comprimido ZIP.
+                Consulte e baixe XMLs de NFC-e/NF-e diretamente pela chave de acesso ou período sem barreiras de login. <strong>O modo de login é 100% opcional</strong> — você pode usar a ferramenta imediatamente como convidado ou identificar sua empresa/contador para facilitar preenchimentos.
               </p>
             </div>
           </div>
@@ -208,7 +250,7 @@ export default function App() {
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-md shadow-emerald-950/40 disabled:opacity-40"
             >
               <PackageCheck className="w-4 h-4" />
-              <span>Baixar Todos os Selecionados ({selectedKeys.size})</span>
+              <span>Baixar Todos Selecionados ({selectedKeys.size})</span>
             </button>
           </div>
         </div>
@@ -220,6 +262,8 @@ export default function App() {
           onSearch={handleSearch}
           onResetFilters={handleResetFilters}
           isSearching={isSearching}
+          session={session}
+          onOpenLoginModal={() => setShowLoginModal(true)}
         />
 
         {/* NFC-e Documents Data Table */}
@@ -240,30 +284,57 @@ export default function App() {
 
         {/* Guide and Knowledge Section */}
         <section className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 text-xs text-slate-300 space-y-4">
-          <div className="flex items-center gap-2 text-white font-bold text-sm">
-            <HelpCircle className="w-4 h-4 text-emerald-400" />
-            <h3>Guia do Contribuinte e Normas de Armazenamento de NFC-e</h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-white font-bold text-sm">
+              <HelpCircle className="w-4 h-4 text-emerald-400" />
+              <h3>Guia de Armazenamento Fiscal & Protocolo de Segurança</h3>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowLoginModal(true)}
+                className="text-xs text-teal-400 hover:text-teal-300 flex items-center gap-1 font-semibold underline underline-offset-4"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Identificação de Empresa (Opcional)</span>
+              </button>
+              <button
+                onClick={() => setShowSecurityModal(true)}
+                className="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-semibold underline underline-offset-4"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Ver Certificado de Segurança & Licença</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1">
-              <strong className="text-white block font-semibold">1. Guarda Fiscal Obrigatória (5 Anos)</strong>
+              <strong className="text-white block font-semibold flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-emerald-400" />
+                1. Uso Prático & Sem Burocracia
+              </strong>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                Segundo o Código Tributário Nacional (Lei nº 5.172/1966) e o Ajuste SINIEF 19/2016, o contribuinte emitente e o destinatário pessoa jurídica devem manter os arquivos digitais XML das NFC-es sob sua guarda pelo prazo decadencial de 5 (cinco) anos.
+                Nenhum login é obrigatório para consultar, validar ou recuperar seus XMLs. A ferramenta funciona no modelo de acesso instantâneo, mantendo máxima velocidade operacional.
               </p>
             </div>
 
             <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1">
-              <strong className="text-white block font-semibold">2. Validação Módulo 11 da Chave de Acesso</strong>
+              <strong className="text-white block font-semibold flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-teal-400" />
+                2. Guarda Fiscal Obrigatória (5 Anos)
+              </strong>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                A chave de acesso de 44 dígitos contém o código da UF, ano/mês de emissão, CNPJ do emitente, modelo (65), série, número da nota e o dígito verificador calculado no algoritmo Módulo 11 da SEFAZ para garantir a autenticidade do documento.
+                Segundo o Código Tributário Nacional (Lei nº 5.172/1966) e o Ajuste SINIEF 19/2016, os arquivos digitais XML das NFC-es devem ser armazenados pelo prazo decadencial de 5 anos com integridade inviolável.
               </p>
             </div>
 
             <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1">
-              <strong className="text-white block font-semibold">3. Exportação em Lote e Organização em Pastas</strong>
+              <strong className="text-white block font-semibold flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-amber-400" />
+                3. Exportação Organizada com Certificado
+              </strong>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                O arquivo ZIP exportado pelo sistema organiza automaticamente os XMLs recuperados por pastas estruturadas (<code className="text-emerald-400 font-mono">UF/CNPJ/NFCe_Chave.xml</code>) acompanhado de uma planilha Excel de manifesto resumo.
+                O arquivo ZIP exportado organiza automaticamente os XMLs por pastas (<code className="text-emerald-400 font-mono">UF/CNPJ/NFCe.xml</code>) acompanhado de planilha resumo e certificado de integridade.
               </p>
             </div>
           </div>
@@ -276,15 +347,36 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>Sistema Nacional de Consulta e Recuperação NFC-e SEFAZ</span>
+            <span className="text-slate-300 font-semibold">XMLHUB - Sistema Blindado de NF-e e NFC-e</span>
+            <span className="text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded">
+              Modo Rápido Opcional Ativo
+            </span>
           </div>
           <div>
-            Compatível com W3C XML Schema 4.00 • Suporte a todos os 27 Estados do Brasil
+            Todos os direitos reservados • Protegido pelas Leis nº 9.609/98 e 9.610/98
           </div>
         </div>
       </footer>
 
-      {/* Modals */}
+      {/* Login & User Profile Modal (Optional) */}
+      {showLoginModal && (
+        <LoginModal
+          session={session}
+          onUpdateSession={handleUpdateSession}
+          onClose={() => setShowLoginModal(false)}
+          onShowToast={showToast}
+        />
+      )}
+
+      {/* Security Center Modal */}
+      {showSecurityModal && (
+        <SecurityPanelModal
+          onClose={() => setShowSecurityModal(false)}
+          onShowToast={showToast}
+        />
+      )}
+
+      {/* Other Modals */}
       {showSefazStatus && (
         <SefazStatusModal
           statuses={sefazStatuses}

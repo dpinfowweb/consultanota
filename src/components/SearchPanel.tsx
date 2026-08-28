@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Search, Key, Calendar, Building2, MapPin, Filter, RotateCcw, FileCheck, Layers, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Search, Key, Calendar, Building2, MapPin, Filter, RotateCcw, FileCheck, Layers, AlertCircle, CheckCircle2, Zap, User } from 'lucide-react';
 import { SearchFilters } from '../types/nfce';
+import { UserSession } from '../types/auth';
 import { validateAccessKey, parseAccessKey, UF_MAP } from '../utils/nfceValidator';
 
 interface SearchPanelProps {
@@ -9,6 +10,8 @@ interface SearchPanelProps {
   onSearch: () => void;
   onResetFilters: () => void;
   isSearching: boolean;
+  session?: UserSession;
+  onOpenLoginModal?: () => void;
 }
 
 export const SearchPanel: React.FC<SearchPanelProps> = ({
@@ -17,6 +20,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   onSearch,
   onResetFilters,
   isSearching,
+  session,
+  onOpenLoginModal,
 }) => {
   const [activeTab, setActiveTab] = useState<'chave' | 'periodo'>('chave');
 
@@ -70,7 +75,20 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             <Search className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-white">Consulta e Localização de XMLs NFC-e</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-white">Consulta e Localização de XMLs NFC-e</h2>
+              {session?.isLoggedIn ? (
+                <span className="hidden sm:inline-flex text-[10px] bg-teal-950/80 text-teal-300 border border-teal-700/60 px-2 py-0.5 rounded-full items-center gap-1 font-medium">
+                  <Building2 className="w-3 h-3 text-teal-400" />
+                  {session.user?.companyName || session.user?.name}
+                </span>
+              ) : (
+                <span className="hidden sm:inline-flex text-[10px] bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 px-2 py-0.5 rounded-full items-center gap-1 font-medium">
+                  <Zap className="w-3 h-3 text-emerald-400" />
+                  Modo Acesso Rápido Sem Login
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-400">Escolha a modalidade de busca para localizar e recuperar seus arquivos fiscais</p>
           </div>
         </div>
@@ -78,30 +96,31 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
         {/* Tab Selection */}
         <div className="inline-flex p-1 bg-slate-950 border border-slate-800 rounded-xl text-xs font-medium">
           <button
-            id="tab-btn-chave"
+            id="tab-busca-chave"
             type="button"
             onClick={() => handleTabChange('chave')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-all ${
               activeTab === 'chave'
-                ? 'bg-emerald-600 text-white font-semibold shadow-md shadow-emerald-900/30'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/50'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <Key className="w-3.5 h-3.5" />
-            <span>Por Chave de Acesso (44 dígitos)</span>
+            <span>Por Chave de Acesso (44 Dígitos / Lote)</span>
           </button>
+
           <button
-            id="tab-btn-periodo"
+            id="tab-busca-periodo"
             type="button"
             onClick={() => handleTabChange('periodo')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-all ${
               activeTab === 'periodo'
-                ? 'bg-emerald-600 text-white font-semibold shadow-md shadow-emerald-900/30'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/50'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>Por Período de Emissão e CNPJ</span>
+            <span>Por Período e CNPJ</span>
           </button>
         </div>
       </div>
@@ -110,13 +129,10 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
       {activeTab === 'chave' && (
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Key className="w-3.5 h-3.5 text-emerald-400" />
-                Informe a Chave de Acesso da NFC-e (ou cole várias chaves separadas por linha):
-              </span>
-              <span className="text-[11px] text-slate-400 font-normal">
-                {cleanSingleKey.length > 0 ? `${cleanSingleKey.length} dígitos numéricos` : 'Exemplo: 35260812345678000195650010000010421123456789'}
+            <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
+              <span>Chave de Acesso Única ou Lista de Chaves (uma por linha):</span>
+              <span className="text-[11px] text-slate-500 font-mono">
+                {filters.chaveOuLista.trim() ? `${filters.chaveOuLista.trim().split(/\r?\n/).filter(Boolean).length} chave(s) inserida(s)` : 'Aceita chaves coladas do SEFAZ / Danfe'}
               </span>
             </label>
             <textarea
@@ -231,10 +247,22 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
             {/* CNPJ Emitente */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5 text-teal-400" />
-                CNPJ do Emitente:
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-medium text-slate-300 flex items-center gap-1">
+                  <Building2 className="w-3.5 h-3.5 text-teal-400" />
+                  CNPJ do Emitente:
+                </label>
+                {session?.user?.cnpj && (
+                  <button
+                    type="button"
+                    onClick={() => onFilterChange({ ...filters, cnpjEmitente: session.user?.cnpj || '' })}
+                    className="text-[10px] text-teal-400 hover:text-teal-300 font-semibold underline"
+                    title="Preencher com o CNPJ do meu perfil"
+                  >
+                    Usar meu CNPJ
+                  </button>
+                )}
+              </div>
               <input
                 type="text"
                 placeholder="Ex: 12.345.678/0001-95"

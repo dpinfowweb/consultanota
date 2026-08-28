@@ -1,6 +1,6 @@
 {
-  "name": "Consulta e Recuperação NFC-e SEFAZ",
-  "description": "Sistema nacional para consulta, validação, recuperação e download em massa de arquivos XML de NFC-e por chave de acesso ou período de emissão.",
+  "name": "XMLHUB - Consulta de NF-e e NFC-e",
+  "description": "Plataforma blindada de segurança, consulta, validação e recuperação em lote de arquivos XML de NF-e e NFC-e Modelo 65 SEFAZ.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
