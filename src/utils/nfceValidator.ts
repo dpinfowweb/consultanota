@@ -64,7 +64,7 @@ export function calculateModulo11(chave43: string): string {
   return dv.toString();
 }
 
-export function validateAccessKey(key: string): { isValid: boolean; message?: string } {
+export function validateAccessKey(key: string): { isValid: boolean; message?: string; model?: '55' | '65' | string; isNFe?: boolean; isNFCe?: boolean } {
   const cleanKey = key.replace(/\D/g, '');
   if (cleanKey.length !== 44) {
     return { isValid: false, message: `Chave deve possuir exatamente 44 dígitos numéricos (encontrado: ${cleanKey.length}).` };
@@ -76,8 +76,12 @@ export function validateAccessKey(key: string): { isValid: boolean; message?: st
   }
 
   const model = cleanKey.substring(20, 22);
-  if (model !== '65') {
-    return { isValid: false, message: `Modelo fiscal diferente de 65 (NFC-e). Modelo informado: ${model}.` };
+  if (model !== '55' && model !== '65') {
+    return {
+      isValid: false,
+      message: `Modelo fiscal (${model}) não suportado. Os modelos válidos são 55 (NF-e) e 65 (NFC-e).`,
+      model
+    };
   }
 
   const chave43 = cleanKey.substring(0, 43);
@@ -88,15 +92,31 @@ export function validateAccessKey(key: string): { isValid: boolean; message?: st
     return {
       isValid: false,
       message: `Dígito verificador inválido! Esperado: ${calculatedDV}, Informado: ${providedDV}.`,
+      model,
+      isNFe: model === '55',
+      isNFCe: model === '65',
     };
   }
 
-  return { isValid: true };
+  return {
+    isValid: true,
+    model,
+    isNFe: model === '55',
+    isNFCe: model === '65',
+  };
 }
 
-export function parseAccessKey(key: string): KeyBreakdown {
+export function parseAccessKey(key: string): KeyBreakdown & { isNFe?: boolean; isNFCe?: boolean; modelDescription?: string } {
   const cleanKey = key.replace(/\D/g, '');
   const validation = validateAccessKey(cleanKey);
+  const rawModel = cleanKey.length >= 22 ? cleanKey.substring(20, 22) : '';
+  const isNFe = rawModel === '55';
+  const isNFCe = rawModel === '65';
+  const modelDescription = isNFe
+    ? '55 - NF-e (Nota Fiscal Eletrônica - Mod. 55)'
+    : isNFCe
+    ? '65 - NFC-e (Nota Fiscal de Consumidor Eletrônica - Mod. 65)'
+    : `${rawModel || '--'} - Modelo Desconhecido`;
 
   if (cleanKey.length < 44) {
     return {
@@ -109,7 +129,10 @@ export function parseAccessKey(key: string): KeyBreakdown {
       formattedYearMonth: cleanKey.length >= 6 ? `20${cleanKey.substring(2, 4)}/${cleanKey.substring(4, 6)}` : '',
       cnpj: cleanKey.substring(6, 20) || '',
       formattedCnpj: formatCNPJ(cleanKey.substring(6, 20)),
-      model: cleanKey.substring(20, 22) || '',
+      model: rawModel,
+      isNFe,
+      isNFCe,
+      modelDescription,
       serie: cleanKey.substring(22, 25) || '',
       number: cleanKey.substring(25, 34) || '',
       tpEmis: cleanKey.substring(34, 35) || '',
@@ -142,6 +165,9 @@ export function parseAccessKey(key: string): KeyBreakdown {
     cnpj,
     formattedCnpj: formatCNPJ(cnpj),
     model,
+    isNFe,
+    isNFCe,
+    modelDescription,
     serie,
     number,
     tpEmis,
@@ -199,6 +225,10 @@ export function generateCompliantNFCeXML(doc: NFCeDocument): string {
   const emit = doc.emitente;
   const dest = doc.destinatario;
   const total = doc.total;
+  const isNFe = doc.modelo === '55';
+  const modelo = doc.modelo || (isNFe ? '55' : '65');
+  const natOp = isNFe ? 'VENDA DE MERCADORIAS' : 'VENDA AO CONSUMIDOR DIRECTA';
+  const tpImp = isNFe ? '1' : '4'; // 1=DANFE Retrato A4, 4=DANFE NFC-e Bobina
 
   const itensXml = doc.itens.map((item) => `
       <det nItem="${item.nItem}">
@@ -260,21 +290,21 @@ export function generateCompliantNFCeXML(doc: NFCeDocument): string {
       <ide>
         <cUF>${doc.codigoUF}</cUF>
         <cNF>${chave.substring(35, 43)}</cNF>
-        <natOp>VENDA AO CONSUMIDOR DIRECTA</natOp>
-        <mod>65</mod>
+        <natOp>${natOp}</natOp>
+        <mod>${modelo}</mod>
         <serie>${doc.serie}</serie>
         <nNF>${doc.numero}</nNF>
         <dhEmi>${doc.dataEmissao}</dhEmi>
         <tpNF>1</tpNF>
         <idDest>1</idDest>
         <cMun>${doc.emitente.endereco.cMun}</cMun>
-        <tpImp>4</tpImp>
+        <tpImp>${tpImp}</tpImp>
         <tpEmis>1</tpEmis>
         <cDV>${chave.substring(43, 44)}</cDV>
         <tpAmb>1</tpAmb>
         <finNFe>1</finNFe>
-        <indFinal>1</indFinal>
-        <indPres>1</indPres>
+        <indFinal>${isNFe ? '0' : '1'}</indFinal>
+        <indPres>${isNFe ? '1' : '1'}</indPres>
         <procEmi>0</procEmi>
         <verProc>4.0.0_RECUPERADOR</verProc>
       </ide>
@@ -299,9 +329,9 @@ export function generateCompliantNFCeXML(doc: NFCeDocument): string {
       ${dest?.cpfCnpj ? `
       <dest>
         ${dest.cpfCnpj.length === 11 ? `<CPF>${dest.cpfCnpj}</CPF>` : `<CNPJ>${dest.cpfCnpj}</CNPJ>`}
-        <xNome>${escapeXml(dest.xNome || 'CONSUMIDOR FINAL')}</xNome>
+        <xNome>${escapeXml(dest.xNome || (isNFe ? 'CLIENTE DESTINATARIO' : 'CONSUMIDOR FINAL'))}</xNome>
         <indIEDest>9</indIEDest>
-      </dest>` : '<dest><xNome>CONSUMIDOR FINAL</xNome><indIEDest>9</indIEDest></dest>'}
+      </dest>` : `<dest><xNome>${isNFe ? 'DESTINATARIO DIVERSOS' : 'CONSUMIDOR FINAL'}</xNome><indIEDest>9</indIEDest></dest>`}
       ${itensXml}
       <total>
         <ICMSTot>
@@ -329,7 +359,7 @@ export function generateCompliantNFCeXML(doc: NFCeDocument): string {
       </total>
       ${pagamentosXml}
       <infAdic>
-        <infCpl>NFC-e recuperada com sucesso pelo Sistema de Recuperacao Fiscal SEFAZ. Trib aprox: R$ ${total.vTotTrib.toFixed(2)} (Fonte: IBPT).</infCpl>
+        <infCpl>${isNFe ? 'NF-e Modelo 55' : 'NFC-e Modelo 65'} recuperada com sucesso pelo Sistema XMLHUB. Trib aprox: R$ ${total.vTotTrib.toFixed(2)} (Fonte: IBPT).</infCpl>
       </infAdic>
       <infRespTec>
         <CNPJ>00000000000191</CNPJ>
@@ -377,6 +407,7 @@ export function parseXMLToNFCeDoc(xmlString: string, filename?: string): NFCeDoc
     const chave = idAttr.replace('NFe', '').trim();
 
     const cUF = xmlDoc.querySelector('ide > cUF')?.textContent || '35';
+    const modXml = xmlDoc.querySelector('ide > mod')?.textContent || (chave.length >= 22 ? chave.substring(20, 22) : '65');
     const nNF = parseInt(xmlDoc.querySelector('ide > nNF')?.textContent || '1', 10);
     const serie = parseInt(xmlDoc.querySelector('ide > serie')?.textContent || '1', 10);
     const dhEmi = xmlDoc.querySelector('ide > dhEmi')?.textContent || new Date().toISOString();
@@ -398,7 +429,7 @@ export function parseXMLToNFCeDoc(xmlString: string, filename?: string): NFCeDoc
     const vTotTrib = parseFloat(xmlDoc.querySelector('total > ICMSTot > vTotTrib')?.textContent || '0');
 
     const cStat = xmlDoc.querySelector('infProt > cStat')?.textContent || '100';
-    const xMotivo = xmlDoc.querySelector('infProt > xMotivo')?.textContent || 'Autorizado o uso da NFC-e';
+    const xMotivo = xmlDoc.querySelector('infProt > xMotivo')?.textContent || (modXml === '55' ? 'Autorizado o uso da NF-e' : 'Autorizado o uso da NFC-e');
     const nProt = xmlDoc.querySelector('infProt > nProt')?.textContent || `1${cUF}${Date.now().toString().slice(-10)}`;
     const dhRecbto = xmlDoc.querySelector('infProt > dhRecbto')?.textContent || dhEmi;
 
@@ -448,10 +479,10 @@ export function parseXMLToNFCeDoc(xmlString: string, filename?: string): NFCeDoc
 
     return {
       id: chave || `LOCAL_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      chave: chave || generateFallbackChave(cUF, dhEmi, emitCnpj, nNF),
+      chave: chave || generateFallbackChave(cUF, dhEmi, emitCnpj, nNF, modXml),
       numero: nNF,
       serie,
-      modelo: '65',
+      modelo: (modXml as any) || '65',
       dataEmissao: dhEmi,
       uf: emitUF,
       codigoUF: cUF,
@@ -475,7 +506,7 @@ export function parseXMLToNFCeDoc(xmlString: string, filename?: string): NFCeDoc
           cep: xmlDoc.querySelector('enderEmit > CEP')?.textContent || '01000-000',
         }
       },
-      destinatario: destCpfCnpj ? { cpfCnpj: destCpfCnpj, xNome: destNome || 'Consumidor Final' } : undefined,
+      destinatario: destCpfCnpj ? { cpfCnpj: destCpfCnpj, xNome: destNome || (modXml === '55' ? 'CLIENTE DESTINATARIO' : 'Consumidor Final') } : undefined,
       itens: itens.length > 0 ? itens : [{
         nItem: 1, cProd: 'PROD1', xProd: 'Mercadoria Diversa', NCM: '21069090', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: vNF, vProd: vNF, icms: { origem: '0', cst: '00' }
       }],
@@ -489,7 +520,9 @@ export function parseXMLToNFCeDoc(xmlString: string, filename?: string): NFCeDoc
         vTotTrib: vTotTrib || (vNF * 0.18)
       },
       pagamentos,
-      qrCodeUrl: `https://www.sefaz.${emitUF.toLowerCase()}.gov.br/nfce/qrcode?p=${chave}`,
+      qrCodeUrl: modXml === '55'
+        ? `https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?chave=${chave}`
+        : `https://www.sefaz.${emitUF.toLowerCase()}.gov.br/nfce/qrcode?p=${chave}`,
       xmlContent: xmlString,
       origemRecuperacao: filename ? 'BACKUP_LOCAL' : 'CONSULTA_DIRETA',
       tamanhoBytes: new Blob([xmlString]).size
@@ -526,17 +559,17 @@ function getTPagDescription(tPag: string): string {
   return map[tPag] || `${tPag} - Outro Meio`;
 }
 
-function generateFallbackChave(cUF: string, dhEmi: string, cnpj: string, nNF: number): string {
+function generateFallbackChave(cUF: string, dhEmi: string, cnpj: string, nNF: number, mod: string = '65'): string {
   const dateObj = new Date(dhEmi);
   const yy = isNaN(dateObj.getTime()) ? '26' : dateObj.getFullYear().toString().slice(-2);
   const mm = isNaN(dateObj.getTime()) ? '08' : (dateObj.getMonth() + 1).toString().padStart(2, '0');
   const cleanCnpj = cnpj.padStart(14, '0').slice(0, 14);
-  const mod = '65';
+  const model = mod === '55' ? '55' : '65';
   const serie = '001';
   const num = nNF.toString().padStart(9, '0');
   const tpEmis = '1';
   const cNF = '12345678';
-  const base43 = `${cUF.padStart(2, '0')}${yy}${mm}${cleanCnpj}${mod}${serie}${num}${tpEmis}${cNF}`;
+  const base43 = `${cUF.padStart(2, '0')}${yy}${mm}${cleanCnpj}${model}${serie}${num}${tpEmis}${cNF}`;
   const dv = calculateModulo11(base43);
   return `${base43}${dv}`;
 }

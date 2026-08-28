@@ -139,9 +139,9 @@ export const NfceTable: React.FC<NfceTableProps> = ({
       {documents.length === 0 ? (
         <div className="p-12 text-center text-slate-400">
           <Info className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-slate-200 mb-1">Nenhuma NFC-e Encontrada</h3>
+          <h3 className="text-base font-semibold text-slate-200 mb-1">Nenhum Documento Fiscal Encontrado</h3>
           <p className="text-xs max-w-md mx-auto text-slate-400 mb-4">
-            Ajuste os parâmetros de busca por chave de 44 dígitos ou altere o período e o estado selecionado para consultar seus XMLs perdidos.
+            Ajuste os parâmetros de busca por chave de 44 dígitos da NF-e (Mod. 55) ou NFC-e (Mod. 65) ou altere o período e os filtros para consultar seus XMLs.
           </p>
         </div>
       ) : (
@@ -152,10 +152,10 @@ export const NfceTable: React.FC<NfceTableProps> = ({
                 <th scope="col" className="p-3.5 text-center w-10">
                   <span className="sr-only">Seleção</span>
                 </th>
-                <th scope="col" className="p-3.5">Status SEFAZ</th>
+                <th scope="col" className="p-3.5">Modelo & Status</th>
                 <th scope="col" className="p-3.5">Chave de Acesso (44 Dígitos)</th>
                 <th scope="col" className="p-3.5">Nº / Série</th>
-                <th scope="col" className="p-3.5">Emitente / CNPJ</th>
+                <th scope="col" className="p-3.5">Emitente & Destinatário</th>
                 <th scope="col" className="p-3.5">UF & Emissão</th>
                 <th scope="col" className="p-3.5 text-right">Valor Total</th>
                 <th scope="col" className="p-3.5 text-center">Origem</th>
@@ -166,6 +166,7 @@ export const NfceTable: React.FC<NfceTableProps> = ({
               {documents.map((doc) => {
                 const isSelected = selectedKeys.has(doc.chave);
                 const isCopied = copiedKey === doc.chave;
+                const isNFe = doc.modelo === '55';
 
                 return (
                   <tr
@@ -189,23 +190,33 @@ export const NfceTable: React.FC<NfceTableProps> = ({
                       </button>
                     </td>
 
-                    {/* Status Badge */}
+                    {/* Modelo & Status Badge */}
                     <td className="p-3.5 whitespace-nowrap">
-                      {doc.status === '100' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <ShieldCheck className="w-3 h-3" /> Autorizada (100)
+                      <div className="flex flex-col items-start gap-1">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
+                          isNFe
+                            ? 'bg-blue-950 text-blue-300 border-blue-800'
+                            : 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                        }`}>
+                          {isNFe ? 'NF-e (Mod 55)' : 'NFC-e (Mod 65)'}
                         </span>
-                      )}
-                      {doc.status === '101' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                          <ShieldAlert className="w-3 h-3" /> Cancelada (101)
-                        </span>
-                      )}
-                      {doc.status === '102' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                          Inutilizada (102)
-                        </span>
-                      )}
+
+                        {doc.status === '100' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <ShieldCheck className="w-3 h-3" /> Autorizada (100)
+                          </span>
+                        )}
+                        {doc.status === '101' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                            <ShieldAlert className="w-3 h-3" /> Cancelada (101)
+                          </span>
+                        )}
+                        {doc.status === '102' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            Inutilizada (102)
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Chave de Acesso */}
@@ -237,17 +248,22 @@ export const NfceTable: React.FC<NfceTableProps> = ({
                     {/* Nº / Série */}
                     <td className="p-3.5 whitespace-nowrap">
                       <div className="font-semibold text-slate-200">Nº {doc.numero}</div>
-                      <div className="text-[10px] text-slate-500">Série {doc.serie} • Mod 65</div>
+                      <div className="text-[10px] text-slate-500">Série {doc.serie}</div>
                     </td>
 
-                    {/* Emitente */}
-                    <td className="p-3.5 max-w-[200px]">
+                    {/* Emitente & Destinatário */}
+                    <td className="p-3.5 max-w-[220px]">
                       <div className="font-semibold text-white truncate" title={doc.emitente.xNome}>
                         {doc.emitente.xNome}
                       </div>
                       <div className="text-[10px] text-slate-400 font-mono">
                         CNPJ: {formatCNPJ(doc.emitente.cnpj)}
                       </div>
+                      {doc.destinatario && doc.destinatario.xNome !== 'CONSUMIDOR FINAL' && (
+                        <div className="text-[10px] text-teal-400 truncate mt-0.5" title={`Dest: ${doc.destinatario.xNome}`}>
+                          Dest: {doc.destinatario.xNome}
+                        </div>
+                      )}
                     </td>
 
                     {/* UF & Date */}
@@ -285,7 +301,7 @@ export const NfceTable: React.FC<NfceTableProps> = ({
                           type="button"
                           onClick={() => onViewDanfe(doc)}
                           className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-all"
-                          title="Visualizar DANFE NFC-e (Cupom Fiscal)"
+                          title={isNFe ? 'Visualizar DANFE NF-e (Modelo 55 - A4)' : 'Visualizar DANFE NFC-e (Cupom Fiscal)'}
                         >
                           <Eye className="w-3.5 h-3.5 text-teal-400" />
                         </button>
@@ -322,7 +338,7 @@ export const NfceTable: React.FC<NfceTableProps> = ({
       {/* Table Footer Metrics */}
       <div className="bg-slate-950 p-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
         <div>
-          Exibindo <strong className="text-white">{documents.length}</strong> documentos NFC-e recuperados
+          Exibindo <strong className="text-white">{documents.length}</strong> documentos fiscais (NF-e / NFC-e) recuperados
         </div>
         <div className="flex items-center gap-4">
           <span>Soma Total: <strong className="text-emerald-400 font-semibold">{formatCurrency(totalValor)}</strong></span>

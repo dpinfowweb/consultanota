@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="primary-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="50%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+    <linearGradient id="shield-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#0891b2" stop-opacity="0.6" />
+    </linearGradient>
+    <linearGradient id="glow-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background Base Container (Rounded Superellipse) -->
+  <rect width="512" height="512" rx="128" fill="#090d16" />
+  <rect x="8" y="8" width="496" height="496" rx="120" stroke="url(#primary-grad)" stroke-width="4" stroke-opacity="0.3" fill="none" />
+
+  <!-- Background Ambient Glow -->
+  <circle cx="256" cy="256" r="140" fill="url(#primary-grad)" opacity="0.15" filter="url(#glow)" />
+
+  <!-- Shield Shape -->
+  <path d="M256 96 L376 144 V264 C376 342 325 408 256 432 C187 408 136 342 136 264 V144 L256 96 Z" 
+        fill="url(#shield-grad)" 
+        stroke="url(#primary-grad)" 
+        stroke-width="12" 
+        stroke-linejoin="round" />
+
+  <!-- Inner Fiscal Document Symbol -->
+  <path d="M200 180 H280 L312 212 V320 C312 326.627 306.627 332 300 332 H200 C193.373 332 188 326.627 188 320 V192 C188 185.373 193.373 180 200 180 Z" 
+        fill="#04121a" 
+        stroke="#22d3ee" 
+        stroke-width="10" 
+        stroke-linejoin="round" />
+  
+  <!-- Document Folded Corner -->
+  <path d="M280 180 V212 H312" fill="none" stroke="#22d3ee" stroke-width="10" stroke-linejoin="round" />
+
+  <!-- XML < / > Code Brackets Accent -->
+  <path d="M224 246 L208 262 L224 278" stroke="#34d399" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M276 246 L292 262 L276 278" stroke="#34d399" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="258" y1="240" x2="242" y2="284" stroke="#22d3ee" stroke-width="9" stroke-linecap="round" />
+
+  <!-- SEFAZ Certified Checkmark Node -->
+  <circle cx="352" cy="336" r="32" fill="#064e3b" stroke="#10b981" stroke-width="8" />
+  <path d="M340 336 L349 345 L366 327" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Cyber Dots Grid Accents -->
+  <circle cx="160" cy="120" r="4" fill="#34d399" opacity="0.6" />
+  <circle cx="352" cy="120" r="4" fill="#22d3ee" opacity="0.6" />
+  <circle cx="256" cy="464" r="4" fill="#10b981" opacity="0.8" />
+</svg>

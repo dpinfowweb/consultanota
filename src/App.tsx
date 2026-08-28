@@ -16,6 +16,7 @@ import { XmlImportModal } from './components/XmlImportModal';
 import { AuditReportModal } from './components/AuditReportModal';
 import { GenerateSampleModal } from './components/GenerateSampleModal';
 import { SecurityPanelModal } from './components/SecurityPanelModal';
+import { BrandKitModal } from './components/BrandKitModal';
 import { LoginModal } from './components/LoginModal';
 import {
   ShieldCheck, HardDriveDownload, Download, FileSpreadsheet, PackageCheck,
@@ -50,6 +51,7 @@ export default function App() {
   // Modals
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const [showBrandKitModal, setShowBrandKitModal] = useState(false);
   const [showSefazStatus, setShowSefazStatus] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showSampleModal, setShowSampleModal] = useState(false);
@@ -203,6 +205,7 @@ export default function App() {
         onOpenImportModal={() => setShowImportModal(true)}
         onOpenSampleModal={() => setShowSampleModal(true)}
         onOpenSecurityModal={() => setShowSecurityModal(true)}
+        onOpenBrandKit={() => setShowBrandKitModal(true)}
         onResetData={handleResetData}
       />
 
@@ -372,6 +375,14 @@ export default function App() {
       {showSecurityModal && (
         <SecurityPanelModal
           onClose={() => setShowSecurityModal(false)}
+          onShowToast={showToast}
+        />
+      )}
+
+      {/* Brand Kit / Logo & Favicon Modal */}
+      {showBrandKitModal && (
+        <BrandKitModal
+          onClose={() => setShowBrandKitModal(false)}
           onShowToast={showToast}
         />
       )}

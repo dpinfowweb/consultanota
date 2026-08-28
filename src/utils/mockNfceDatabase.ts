@@ -31,11 +31,10 @@ const INITIAL_SEFAZ_STATUS: SefazStateStatus[] = [
   { uf: 'DF', ufNome: 'Distrito Federal', codigoUF: '53', status: 'ONLINE', tempoRespostaMs: 140, autorizador: 'SEFAZ DF', servicos: { consultaChave: true, downloadXml: true, eventoCancelamento: true } },
 ];
 
-function buildKey(cUF: string, yy: string, mm: string, cnpj: string, num: number, serie: number = 1): string {
+function buildKey(cUF: string, yy: string, mm: string, cnpj: string, num: number, serie: number = 1, mod: string = '65'): string {
   const cleanCnpj = cnpj.replace(/\D/g, '').padStart(14, '0');
   const strNum = num.toString().padStart(9, '0');
   const strSerie = serie.toString().padStart(3, '0');
-  const mod = '65';
   const tpEmis = '1';
   const cNF = (num * 12345).toString().slice(-8).padStart(8, '7');
   const base43 = `${cUF}${yy}${mm}${cleanCnpj}${mod}${strSerie}${strNum}${tpEmis}${cNF}`;
@@ -45,9 +44,35 @@ function buildKey(cUF: string, yy: string, mm: string, cnpj: string, num: number
 
 export function generateSeedDocuments(): NFCeDocument[] {
   const seedsRaw = [
+    // NF-e (Modelo 55) - Distribuição / Atacado / Indústria
+    {
+      cUF: '35', uf: 'SP', yy: '26', mm: '08', cnpj: '45890123000188', name: 'DISTRIBUIDORA NACIONAL DE ALIMENTOS & BEBIDAS S.A.',
+      ie: '114820194110', num: 8420, serie: 1, mod: '55', date: '2026-08-11T14:20:00-03:00',
+      dest: { cpfCnpj: '12345678000195', xNome: 'SUPERMERCADO DIA A DIA LTDA', ie: '110254896118' },
+      items: [
+        { nItem: 1, cProd: 'ATAC001', xProd: 'FARINHA DE TRIGO ESPECIAL 50KG (FARDO)', NCM: '11010010', CFOP: '5102', uCom: 'FD', qCom: 20, vUnCom: 145.00, vProd: 2900.00, icms: { origem: '0', cst: '00' } },
+        { nItem: 2, cProd: 'ATAC002', xProd: 'ÓLEO DE SOJA REFINADO 900ML (CX C/ 20)', NCM: '15079011', CFOP: '5102', uCom: 'CX', qCom: 35, vUnCom: 120.00, vProd: 4200.00, icms: { origem: '0', cst: '00' } },
+        { nItem: 3, cProd: 'ATAC003', xProd: 'AÇÚCAR CRISTAL PACOTE 5KG (FARDO C/ 6)', NCM: '17019900', CFOP: '5102', uCom: 'FD', qCom: 15, vUnCom: 88.00, vProd: 1320.00, icms: { origem: '0', cst: '00' } }
+      ],
+      pag: [{ tPag: '15', tPagDesc: '15 - Boleto Bancário', vPag: 8420.00 }],
+      status: '100', statusDesc: 'Autorizado o uso da NF-e'
+    },
+    {
+      cUF: '31', uf: 'MG', yy: '26', mm: '08', cnpj: '33445566000199', name: 'INDÚSTRIA E COMÉRCIO DE EQUIPAMENTOS TECH MINAS S.A.',
+      ie: '06294810200', num: 1530, serie: 2, mod: '55', date: '2026-08-11T10:15:30-03:00',
+      dest: { cpfCnpj: '98765432000110', xNome: 'LOGÍSTICA E TRANSPORTE INTEGRADO LTDA', ie: '86521094' },
+      items: [
+        { nItem: 1, cProd: 'SRV-001', xProd: 'SERVIDOR RACK 2U INTEL XEON 64GB ECC 2TB SSD', NCM: '84715010', CFOP: '5102', uCom: 'UN', qCom: 2, vUnCom: 8450.00, vProd: 16900.00, icms: { origem: '0', cst: '00' } },
+        { nItem: 2, cProd: 'SW-002', xProd: 'SWITCH GERENCIÁVEL 24 PORTAS GIGABIT POE+', NCM: '85176255', CFOP: '5102', uCom: 'UN', qCom: 4, vUnCom: 1890.00, vProd: 7560.00, icms: { origem: '0', cst: '00' } }
+      ],
+      pag: [{ tPag: '17', tPagDesc: '17 - PIX', vPag: 24460.00 }],
+      status: '100', statusDesc: 'Autorizado o uso da NF-e'
+    },
+    // NFC-e (Modelo 65) - Varejo / Consumidor Final
     {
       cUF: '35', uf: 'SP', yy: '26', mm: '08', cnpj: '12345678000195', name: 'SUPERMERCADO DIA A DIA LTDA',
-      ie: '110254896118', num: 1042, date: '2026-08-10T11:24:12-03:00',
+      ie: '110254896118', num: 1042, serie: 1, mod: '65', date: '2026-08-10T11:24:12-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: '789100010010', xProd: 'CAFÉ TORRADO E MOÍDO EXTRA FORTE 500G', NCM: '09012100', CFOP: '5102', uCom: 'UN', qCom: 2, vUnCom: 18.90, vProd: 37.80, icms: { origem: '0', cst: '00' } },
         { nItem: 2, cProd: '789100020020', xProd: 'LEITE INTEGRAL UHT 1 LITRO', NCM: '04012010', CFOP: '5102', uCom: 'CX', qCom: 6, vUnCom: 4.89, vProd: 29.34, icms: { origem: '0', cst: '00' } },
@@ -58,7 +83,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '33', uf: 'RJ', yy: '26', mm: '08', cnpj: '98765432000110', name: 'DROGARIA E FARMÁCIA SAÚDE RIO LTDA',
-      ie: '86521094', num: 3820, date: '2026-08-10T09:15:40-03:00',
+      ie: '86521094', num: 3820, serie: 1, mod: '65', date: '2026-08-10T09:15:40-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: '789800011223', xProd: 'DIPIRONA SÓDICA 500MG 20 COMPRIMIDOS', NCM: '30049099', CFOP: '5405', uCom: 'CX', qCom: 1, vUnCom: 12.90, vProd: 12.90, icms: { origem: '0', cst: '60' } },
         { nItem: 2, cProd: '789800044556', xProd: 'PROTETOR SOLAR FPS 50 200ML', NCM: '33049990', CFOP: '5405', uCom: 'UN', qCom: 1, vUnCom: 54.90, vProd: 54.90, icms: { origem: '0', cst: '60' } }
@@ -68,7 +94,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '31', uf: 'MG', yy: '26', mm: '08', cnpj: '55443322000177', name: 'POSTO E CONVENIÊNCIA MANGABEIRAS LTDA',
-      ie: '06239102900', num: 8912, date: '2026-08-09T17:42:00-03:00',
+      ie: '06239102900', num: 8912, serie: 1, mod: '65', date: '2026-08-09T17:42:00-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: '000000000001', xProd: 'GASOLINA COMUM C (LITROS)', NCM: '27101259', CFOP: '5656', uCom: 'LT', qCom: 35.42, vUnCom: 5.89, vProd: 208.62, icms: { origem: '0', cst: '60' } }
       ],
@@ -77,7 +104,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '43', uf: 'RS', yy: '26', mm: '08', cnpj: '44332211000188', name: 'RESTAURANTE E CHURRASCARIA GAÚCHA',
-      ie: '0960182734', num: 512, date: '2026-08-08T13:10:00-03:00',
+      ie: '0960182734', num: 512, serie: 1, mod: '65', date: '2026-08-08T13:10:00-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'BUFFET01', xProd: 'REFEIÇÃO BUFFET KILO', NCM: '21069090', CFOP: '5102', uCom: 'KG', qCom: 0.680, vUnCom: 89.00, vProd: 60.52, icms: { origem: '0', cst: '00' } },
         { nItem: 2, cProd: 'SUCO02', xProd: 'SUCO DE LARANJA NATURAL 500ML', NCM: '20091200', CFOP: '5102', uCom: 'UN', qCom: 2, vUnCom: 12.00, vProd: 24.00, icms: { origem: '0', cst: '00' } }
@@ -87,7 +115,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '41', uf: 'PR', yy: '26', mm: '08', cnpj: '33221100000199', name: 'LOJA DE ROUPAS E CONFECÇÕES CURITIBA',
-      ie: '9012384729', num: 1290, date: '2026-08-07T16:20:11-03:00',
+      ie: '9012384729', num: 1290, serie: 1, mod: '65', date: '2026-08-07T16:20:11-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'CAM001', xProd: 'CAMISA POLO MASCULINA ALGODÃO PIMA', NCM: '61051000', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 149.90, vProd: 149.90, icms: { origem: '0', cst: '00' } },
         { nItem: 2, cProd: 'CAL002', xProd: 'CALÇA JEANS SLIM FIT AZUL ESCURO', NCM: '62034200', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 229.90, vProd: 229.90, icms: { origem: '0', cst: '00' } }
@@ -97,7 +126,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '29', uf: 'BA', yy: '26', mm: '08', cnpj: '22110099000122', name: 'PADARIA E CONFEITARIA BARRA SALVADOR',
-      ie: '102938475', num: 7421, date: '2026-08-06T08:00:15-03:00',
+      ie: '102938475', num: 7421, serie: 1, mod: '65', date: '2026-08-06T08:00:15-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'PAO01', xProd: 'PÃO FRANCÊS QUENTINHO (KG)', NCM: '19059090', CFOP: '5102', uCom: 'KG', qCom: 0.450, vUnCom: 16.90, vProd: 7.60, icms: { origem: '0', cst: '00' } },
         { nItem: 2, cProd: 'QUE02', xProd: 'QUEIJO MUSSARELA FATIADO 200G', NCM: '04061010', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 14.50, vProd: 14.50, icms: { origem: '0', cst: '00' } }
@@ -107,7 +137,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '26', uf: 'PE', yy: '26', mm: '08', cnpj: '11009988000133', name: 'HORTIFRUTI E ORGANICOS BOA VIAGEM',
-      ie: '039281726', num: 2109, date: '2026-08-05T10:45:00-03:00',
+      ie: '039281726', num: 2109, serie: 1, mod: '65', date: '2026-08-05T10:45:00-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'ORG01', xProd: 'BANANA PRATA ORGÂNICA CAIXA', NCM: '08039000', CFOP: '5102', uCom: 'KG', qCom: 1.200, vUnCom: 9.80, vProd: 11.76, icms: { origem: '0', cst: '40' } }
       ],
@@ -116,7 +147,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '23', uf: 'CE', yy: '26', mm: '07', cnpj: '99887766000144', name: 'LOJA DE ELETRO ELETRÔNICOS FORTALEZA',
-      ie: '068273910', num: 940, date: '2026-07-28T14:30:00-03:00',
+      ie: '068273910', num: 940, serie: 1, mod: '65', date: '2026-07-28T14:30:00-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'FONE01', xProd: 'FONE DE OUVIDO BLUETOOTH NOISE CANCELING', NCM: '85183000', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 299.00, vProd: 299.00, icms: { origem: '0', cst: '00' } }
       ],
@@ -125,7 +157,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '52', uf: 'GO', yy: '26', mm: '07', cnpj: '88776655000155', name: 'MERCADO DE CARNES E PETISCOS GOIÂNIA',
-      ie: '103948271', num: 4501, date: '2026-07-20T19:12:00-03:00',
+      ie: '103948271', num: 4501, serie: 1, mod: '65', date: '2026-07-20T19:12:00-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'CAR01', xProd: 'PICANHA BOVINA GRILL (KG)', NCM: '02013000', CFOP: '5102', uCom: 'KG', qCom: 1.850, vUnCom: 98.90, vProd: 182.96, icms: { origem: '0', cst: '00' } }
       ],
@@ -134,7 +167,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '50', uf: 'MS', yy: '26', mm: '06', cnpj: '77665544000166', name: 'AUTO POSTO PANTANAL CAMPO GRANDE',
-      ie: '283948210', num: 1104, date: '2026-06-15T11:00:00-03:00',
+      ie: '283948210', num: 1104, serie: 1, mod: '65', date: '2026-06-15T11:00:00-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'ETH01', xProd: 'ETANOL HIDRATADO COMUM', NCM: '22071000', CFOP: '5656', uCom: 'LT', qCom: 40.0, vUnCom: 3.99, vProd: 159.60, icms: { origem: '0', cst: '60' } }
       ],
@@ -143,7 +177,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '13', uf: 'AM', yy: '26', mm: '05', cnpj: '66554433000177', name: 'LIVRARIA E PAPELARIA MANAUS TECH',
-      ie: '048291039', num: 618, date: '2026-05-10T15:00:00-04:00',
+      ie: '048291039', num: 618, serie: 1, mod: '65', date: '2026-05-10T15:00:00-04:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'CAD01', xProd: 'CADERNO ESPIRAL UNIVERSITÁRIO 10 MATÉRIAS', NCM: '48201000', CFOP: '5102', uCom: 'UN', qCom: 2, vUnCom: 29.90, vProd: 59.80, icms: { origem: '0', cst: '00' } }
       ],
@@ -152,7 +187,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
     },
     {
       cUF: '53', uf: 'DF', yy: '26', mm: '08', cnpj: '55443311000199', name: 'CAFETERIA BRASÍLIA CAPITAL',
-      ie: '0782910392', num: 3310, date: '2026-08-01T10:30:00-03:00',
+      ie: '0782910392', num: 3310, serie: 1, mod: '65', date: '2026-08-01T10:30:00-03:00',
+      dest: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       items: [
         { nItem: 1, cProd: 'CAF01', xProd: 'ESPRESSO DUPLO GOURMET 60ML', NCM: '09012100', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 9.50, vProd: 9.50, icms: { origem: '0', cst: '00' } },
         { nItem: 2, cProd: 'TOR01', xProd: 'TORRADA PETRÓPOLIS C/ MANTEIGA', NCM: '19054000', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 14.00, vProd: 14.00, icms: { origem: '0', cst: '00' } }
@@ -163,7 +199,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
   ];
 
   return seedsRaw.map((raw) => {
-    const chave = buildKey(raw.cUF, raw.yy, raw.mm, raw.cnpj, raw.num);
+    const docMod = raw.mod || '65';
+    const chave = buildKey(raw.cUF, raw.yy, raw.mm, raw.cnpj, raw.num, raw.serie || 1, docMod);
     const vProdTotal = raw.items.reduce((acc, it) => acc + it.vProd, 0);
     const vNF = vProdTotal;
     const vICMS = vProdTotal * 0.18;
@@ -175,8 +212,8 @@ export function generateSeedDocuments(): NFCeDocument[] {
       id: chave,
       chave,
       numero: raw.num,
-      serie: 1,
-      modelo: '65',
+      serie: raw.serie || 1,
+      modelo: docMod as any,
       dataEmissao: raw.date,
       uf: raw.uf,
       codigoUF: raw.cUF,
@@ -200,14 +237,16 @@ export function generateSeedDocuments(): NFCeDocument[] {
           cep: '70000-000',
         }
       },
-      destinatario: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
+      destinatario: raw.dest || { cpfCnpj: '00000000000', xNome: docMod === '55' ? 'DESTINATARIO DIVERSOS' : 'CONSUMIDOR FINAL' },
       itens: raw.items as any,
       total: { vProd: vProdTotal, vDesc: 0, vNF, vICMS, vPIS, vCOFINS, vTotTrib },
       pagamentos: raw.pag,
-      qrCodeUrl: `https://www.sefaz.${raw.uf.toLowerCase()}.gov.br/nfce/qrcode?p=${chave}`,
+      qrCodeUrl: docMod === '55'
+        ? `https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?chave=${chave}`
+        : `https://www.sefaz.${raw.uf.toLowerCase()}.gov.br/nfce/qrcode?p=${chave}`,
       xmlContent: '',
       origemRecuperacao: 'SEFAZ_ONLINE',
-      tamanhoBytes: 3450,
+      tamanhoBytes: docMod === '55' ? 4850 : 3450,
     };
 
     doc.xmlContent = generateCompliantNFCeXML(doc);
@@ -304,6 +343,11 @@ export class NfceRepository {
       }
     }
 
+    // Filter by Modelo do Documento (55 ou 65)
+    if (filters.modeloDoc && filters.modeloDoc !== 'TODOS') {
+      result = result.filter((d) => d.modelo === filters.modeloDoc);
+    }
+
     // Filter by UF
     if (filters.uf && filters.uf !== 'TODOS') {
       result = result.filter((d) => d.uf === filters.uf || d.codigoUF === filters.uf);
@@ -366,12 +410,14 @@ export class NfceRepository {
     const cnpj = keyInfo.cnpj || '12345678000195';
     const nNF = parseInt(keyInfo.number || '1001', 10);
     const serie = parseInt(keyInfo.serie || '1', 10);
+    const isNFe = keyInfo.model === '55' || keyInfo.isNFe;
+    const docMod = isNFe ? '55' : '65';
 
     const year = `20${keyInfo.yearMonth.substring(0, 2)}`;
     const month = keyInfo.yearMonth.substring(2, 4);
     const isoDate = `${year}-${month}-15T14:30:00-03:00`;
 
-    const vProd = 128.50;
+    const vProd = isNFe ? 1850.00 : 128.50;
     const vNF = vProd;
 
     const doc: NFCeDocument = {
@@ -379,18 +425,18 @@ export class NfceRepository {
       chave: cleanKey,
       numero: nNF,
       serie,
-      modelo: '65',
+      modelo: docMod as any,
       dataEmissao: isoDate,
       uf: ufAbbr,
       codigoUF: cUF,
       status: '100',
-      statusDescricao: 'Autorizado o uso da NFC-e',
+      statusDescricao: isNFe ? 'Autorizado o uso da NF-e' : 'Autorizado o uso da NFC-e',
       protocolo: `1${cUF}${Math.floor(100000000000 + Math.random() * 899999999999)}`,
       dataProtocolo: isoDate,
       digestValue: 'aW50ZWdyaWRhZGVTZWZhek5GQ2U=',
       emitente: {
         cnpj,
-        xNome: `ESTABELECIMENTO COMERCIAL ${ufAbbr} LTDA`,
+        xNome: isNFe ? `EMPRESA DISTRIBUIDORA & COMERCIAL ${ufAbbr} S.A.` : `ESTABELECIMENTO COMERCIAL ${ufAbbr} LTDA`,
         ie: '1029384751',
         crt: '1',
         endereco: {
@@ -403,16 +449,31 @@ export class NfceRepository {
           cep: '01000-000'
         }
       },
-      destinatario: { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
+      destinatario: isNFe
+        ? { cpfCnpj: '45890123000188', xNome: 'EMPRESA DESTINATARIA DE MERCADORIAS LTDA', ie: '114820194110' }
+        : { cpfCnpj: '00000000000', xNome: 'CONSUMIDOR FINAL' },
       itens: [
-        { nItem: 1, cProd: '789100099881', xProd: 'ITEM RECUPERADO DA SEFAZ MODELO 65', NCM: '21069090', CFOP: '5102', uCom: 'UN', qCom: 2, vUnCom: 64.25, vProd, icms: { origem: '0', cst: '00' } }
+        {
+          nItem: 1,
+          cProd: isNFe ? 'PROD-NFE-001' : '789100099881',
+          xProd: isNFe ? 'MERCADORIA / PRODUTO RECUPERADO DA SEFAZ (NF-E MOD. 55)' : 'ITEM RECUPERADO DA SEFAZ (NFC-E MOD. 65)',
+          NCM: '21069090',
+          CFOP: '5102',
+          uCom: isNFe ? 'CX' : 'UN',
+          qCom: isNFe ? 10 : 2,
+          vUnCom: isNFe ? 185.00 : 64.25,
+          vProd,
+          icms: { origem: '0', cst: '00' }
+        }
       ],
       total: { vProd, vDesc: 0, vNF, vICMS: vProd * 0.18, vPIS: vProd * 0.0165, vCOFINS: vProd * 0.076, vTotTrib: vProd * 0.22 },
-      pagamentos: [{ tPag: '17', tPagDesc: '17 - PIX', vPag: vNF }],
-      qrCodeUrl: `https://www.sefaz.${ufAbbr.toLowerCase()}.gov.br/nfce/qrcode?p=${cleanKey}`,
+      pagamentos: [{ tPag: isNFe ? '15' : '17', tPagDesc: isNFe ? '15 - Boleto Bancário' : '17 - PIX', vPag: vNF }],
+      qrCodeUrl: isNFe
+        ? `https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?chave=${cleanKey}`
+        : `https://www.sefaz.${ufAbbr.toLowerCase()}.gov.br/nfce/qrcode?p=${cleanKey}`,
       xmlContent: '',
       origemRecuperacao: 'SEFAZ_ONLINE',
-      tamanhoBytes: 3200
+      tamanhoBytes: isNFe ? 4650 : 3200
     };
 
     doc.xmlContent = generateCompliantNFCeXML(doc);

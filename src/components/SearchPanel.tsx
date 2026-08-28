@@ -76,7 +76,12 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-white">Consulta e Localização de XMLs NFC-e</h2>
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <span>Consulta e Localização de XMLs NF-e / NFC-e</span>
+                <span className="text-[10px] bg-blue-950 text-blue-300 border border-blue-800 px-2 py-0.5 rounded-full font-mono">
+                  Mod. 55 & 65
+                </span>
+              </h2>
               {session?.isLoggedIn ? (
                 <span className="hidden sm:inline-flex text-[10px] bg-teal-950/80 text-teal-300 border border-teal-700/60 px-2 py-0.5 rounded-full items-center gap-1 font-medium">
                   <Building2 className="w-3 h-3 text-teal-400" />
@@ -89,7 +94,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400">Escolha a modalidade de busca para localizar e recuperar seus arquivos fiscais</p>
+            <p className="text-xs text-slate-400">Consulte e recupere notas fiscais eletrônicas (NF-e Mod. 55 e NFC-e Mod. 65) diretamente da SEFAZ</p>
           </div>
         </div>
 
@@ -129,42 +134,87 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
       {activeTab === 'chave' && (
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
-              <span>Chave de Acesso Única ou Lista de Chaves (uma por linha):</span>
-              <span className="text-[11px] text-slate-500 font-mono">
-                {filters.chaveOuLista.trim() ? `${filters.chaveOuLista.trim().split(/\r?\n/).filter(Boolean).length} chave(s) inserida(s)` : 'Aceita chaves coladas do SEFAZ / Danfe'}
-              </span>
-            </label>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-1.5 gap-1">
+              <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                <span>Chave de Acesso Única ou Lista de Chaves (NF-e Mod. 55 ou NFC-e Mod. 65):</span>
+                <span className="text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-1.5 py-0.2 rounded font-mono">
+                  44 dígitos
+                </span>
+              </label>
+              
+              {/* Quick Sample Key Buttons */}
+              <div className="flex items-center gap-1.5 text-[11px]">
+                <span className="text-slate-500">Exemplos:</span>
+                <button
+                  type="button"
+                  onClick={() => onFilterChange({ ...filters, chaveOuLista: '35260845890123000188550010000084201000104212' })}
+                  className="px-2 py-0.5 rounded bg-blue-950 hover:bg-blue-900 text-blue-300 border border-blue-800 transition-colors font-medium"
+                  title="Inserir chave de teste de NF-e (Modelo 55)"
+                >
+                  + Exemplo NF-e (Mod. 55)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onFilterChange({ ...filters, chaveOuLista: '35260812345678000195650010000010421123456789' })}
+                  className="px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 transition-colors font-medium"
+                  title="Inserir chave de teste de NFC-e (Modelo 65)"
+                >
+                  + Exemplo NFC-e (Mod. 65)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onFilterChange({ ...filters, chaveOuLista: '35260845890123000188550010000084201000104212\n35260812345678000195650010000010421123456789\n31260833445566000199550020000015301000188998' })}
+                  className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors font-medium hidden md:inline-block"
+                  title="Inserir lote misto de chaves (NF-e 55 + NFC-e 65)"
+                >
+                  + Lote Misto (55 + 65)
+                </button>
+              </div>
+            </div>
+
             <textarea
               id="input-chave-acesso"
               rows={3}
               value={filters.chaveOuLista}
               onChange={(e) => onFilterChange({ ...filters, chaveOuLista: e.target.value })}
-              placeholder="Cole a chave de 44 dígitos (ex: 35260812345678000195650010000010421123456789) ou várias chaves, uma por linha..."
+              placeholder="Cole a chave de 44 dígitos da NF-e (Mod. 55) ou NFC-e (Mod. 65) ou cole várias chaves, uma por linha..."
               className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm font-mono text-emerald-300 placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
             />
           </div>
 
           {/* Validation Banner if 44 digits */}
           {isSingle44Key && keyValidation && (
-            <div className={`p-3 rounded-xl border text-xs flex items-start gap-3 transition-all ${
+            <div className={`p-3.5 rounded-xl border text-xs flex items-start gap-3 transition-all ${
               keyValidation.isValid
-                ? 'bg-emerald-950/40 border-emerald-800/80 text-emerald-200'
+                ? keyValidation.isNFe
+                  ? 'bg-blue-950/40 border-blue-800/80 text-blue-200'
+                  : 'bg-emerald-950/40 border-emerald-800/80 text-emerald-200'
                 : 'bg-rose-950/40 border-rose-800/80 text-rose-200'
             }`}>
               {keyValidation.isValid ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 ${keyValidation.isNFe ? 'text-blue-400' : 'text-emerald-400'}`} />
               ) : (
                 <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
               )}
               <div className="flex-1">
-                <div className="font-semibold text-sm flex items-center justify-between">
-                  <span>{keyValidation.isValid ? 'Chave de Acesso VÁLIDA (Dígito Verificador OK - Módulo 11)' : 'Inconsistência na Chave de Acesso'}</span>
+                <div className="font-semibold text-sm flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span>{keyValidation.isValid ? 'Chave de Acesso VÁLIDA (Dígito Verificador OK - Módulo 11)' : 'Inconsistência na Chave de Acesso'}</span>
+                    {keyValidation.isValid && (
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+                        keyValidation.isNFe
+                          ? 'bg-blue-900/60 text-blue-300 border-blue-700'
+                          : 'bg-emerald-900/60 text-emerald-300 border-emerald-700'
+                      }`}>
+                        {keyValidation.isNFe ? 'NF-e (Modelo 55)' : 'NFC-e (Modelo 65)'}
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700">UF: {keyParsed?.ufAbbr} ({keyParsed?.ufName})</span>
                 </div>
                 {keyValidation.isValid ? (
                   <p className="mt-1 text-slate-300">
-                    CNPJ Emitente: <strong className="text-white font-mono">{keyParsed?.formattedCnpj}</strong> • Período: <strong className="text-white">{keyParsed?.formattedYearMonth}</strong> • Nota Nº: <strong className="text-white font-mono">{keyParsed?.number}</strong> (Série {keyParsed?.serie})
+                    <strong className="text-white">{keyParsed?.modelDescription}</strong> • CNPJ Emitente: <strong className="text-white font-mono">{keyParsed?.formattedCnpj}</strong> • Período: <strong className="text-white">{keyParsed?.formattedYearMonth}</strong> • Nota Nº: <strong className="text-white font-mono">{keyParsed?.number}</strong> (Série {keyParsed?.serie})
                   </p>
                 ) : (
                   <p className="mt-1 text-rose-300 font-medium">{keyValidation.message}</p>
@@ -274,17 +324,31 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
           </div>
 
           {/* Secondary Filters Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 border-t border-slate-800/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 pt-2 border-t border-slate-800/80">
+            {/* Modelo do Documento */}
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Modelo Fiscal:</label>
+              <select
+                value={filters.modeloDoc || 'TODOS'}
+                onChange={(e) => onFilterChange({ ...filters, modeloDoc: e.target.value as any })}
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+              >
+                <option value="TODOS">Todos (NF-e 55 + NFC-e 65)</option>
+                <option value="55">NF-e (Modelo 55 - Mercantil)</option>
+                <option value="65">NFC-e (Modelo 65 - Consumidor)</option>
+              </select>
+            </div>
+
             {/* Status */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Status da NFC-e:</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Status SEFAZ:</label>
               <select
                 value={filters.status}
                 onChange={(e) => onFilterChange({ ...filters, status: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               >
                 <option value="TODOS">Todos os Status</option>
-                <option value="100">100 - Autorizada o uso da NFC-e</option>
+                <option value="100">100 - Autorizada o uso</option>
                 <option value="101">101 - Cancelada pelo Emitente</option>
                 <option value="102">102 - Inutilizada de Numeração</option>
               </select>
@@ -321,7 +385,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               <label className="block text-xs font-medium text-slate-300 mb-1">Item / Produto na Nota:</label>
               <input
                 type="text"
-                placeholder="Ex: Café, Gasolina, Picanha"
+                placeholder="Ex: Farinha, Café, Servidor..."
                 value={filters.termoItem}
                 onChange={(e) => onFilterChange({ ...filters, termoItem: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"

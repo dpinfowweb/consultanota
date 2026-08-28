@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserSession } from '../types/auth';
+import { Logo } from './Logo';
 import {
   FileSearch, ShieldCheck, Download, HardDriveDownload, Server,
   RefreshCw, FileCode, Cpu, Sparkles, Lock, ShieldAlert, User, Zap, Building2, Award
@@ -14,6 +15,7 @@ interface NavbarProps {
   onOpenImportModal: () => void;
   onOpenSampleModal: () => void;
   onOpenSecurityModal: () => void;
+  onOpenBrandKit: () => void;
   onResetData: () => void;
 }
 
@@ -26,6 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenImportModal,
   onOpenSampleModal,
   onOpenSecurityModal,
+  onOpenBrandKit,
   onResetData,
 }) => {
   return (
@@ -34,15 +37,20 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex flex-col md:flex-row items-center justify-between gap-3">
           
           {/* Logo & Title */}
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-teal-500/20">
-              <FileSearch className="h-6 w-6 text-slate-950 font-bold" />
+          <div
+            id="brand-logo-button"
+            onClick={onOpenBrandKit}
+            className="flex items-center gap-3 cursor-pointer group"
+            title="Clique para ver o Kit da Marca, baixar o Logotipo Vetorial e Favicon"
+          >
+            <div className="transition-transform group-hover:scale-105">
+              <Logo size="md" showText={false} />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-black tracking-tight text-white flex items-center gap-1.5">
-                  <span>XMLHUB</span>
-                  <span className="text-emerald-400 font-normal text-xs bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                  <span>XML<span className="text-emerald-400">HUB</span></span>
+                  <span className="text-emerald-400 font-normal text-xs bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md group-hover:border-emerald-500/40 transition-colors">
                     NF-e / NFC-e SEFAZ
                   </span>
                 </h1>
@@ -50,8 +58,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <Lock className="w-3 h-3 text-emerald-400" /> BLINDADO
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                Plataforma Segura de Consulta, Recuperação e Guarda Fiscal de XMLs • Todos os 27 Estados
+              <p className="text-xs text-slate-400 group-hover:text-slate-300 transition-colors flex items-center gap-1">
+                <span>Plataforma Segura de Consulta, Recuperação e Guarda Fiscal de XMLs</span>
+                <span className="text-[10px] text-teal-400 opacity-0 group-hover:opacity-100 transition-opacity underline ml-1">
+                  (Ver Logo & Favicon)
+                </span>
               </p>
             </div>
           </div>

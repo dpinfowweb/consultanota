@@ -1,6 +1,6 @@
 {
   "name": "XMLHUB - Consulta de NF-e e NFC-e",
-  "description": "Plataforma blindada de segurança, consulta, validação e recuperação em lote de arquivos XML de NF-e e NFC-e Modelo 65 SEFAZ.",
+  "description": "Plataforma blindada de segurança, consulta, validação e recuperação em lote de arquivos XML de NF-e (Mod. 55) e NFC-e (Mod. 65) SEFAZ.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -41,6 +41,8 @@ export interface NFCeEmitente {
 export interface NFCeDestinatario {
   cpfCnpj?: string;
   xNome?: string;
+  ie?: string;
+  email?: string;
   endereco?: {
     xLgr?: string;
     nro?: string;
@@ -71,7 +73,7 @@ export interface NFCeDocument {
   chave: string; // 44 dígitos
   numero: number;
   serie: number;
-  modelo: '65';
+  modelo: '55' | '65' | string;
   dataEmissao: string; // ISO string
   uf: string;
   codigoUF: string;
@@ -113,6 +115,7 @@ export interface SearchFilters {
   cnpjEmitente: string;
   cpfCnpjDestinatario: string;
   uf: string;
+  modeloDoc?: 'TODOS' | '55' | '65';
   status: string;
   valorMin: string;
   valorMax: string;

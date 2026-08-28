@@ -25,7 +25,7 @@ export const KeyInspectorModal: React.FC<KeyInspectorModalProps> = ({ doc, onClo
             </div>
             <div>
               <h3 className="text-base font-bold text-white">Decomposição Técnica da Chave de Acesso</h3>
-              <p className="text-xs text-slate-400">Análise fiscal dos 44 dígitos da NFC-e e validação pelo Módulo 11</p>
+              <p className="text-xs text-slate-400">Análise fiscal dos 44 dígitos da {parsed.isNFe ? 'NF-e (Mod. 55)' : 'NFC-e (Mod. 65)'} e validação pelo Módulo 11</p>
             </div>
           </div>
           <button
@@ -93,17 +93,17 @@ export const KeyInspectorModal: React.FC<KeyInspectorModalProps> = ({ doc, onClo
             <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-[10px] text-slate-500 font-semibold block uppercase">4. Modelo Fiscal</span>
               <div className="text-sm font-mono text-emerald-300 font-bold mt-0.5">{parsed.model}</div>
-              <div className="text-slate-400 text-[11px] mt-0.5">NFC-e (Nota Fiscal de Consumidor Eletrônica)</div>
+              <div className="text-slate-400 text-[11px] mt-0.5">{parsed.modelDescription}</div>
             </div>
 
             <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-[10px] text-slate-500 font-semibold block uppercase">5. Série da Nota</span>
               <div className="text-sm font-mono text-emerald-300 font-bold mt-0.5">{parsed.serie}</div>
-              <div className="text-slate-400 text-[11px] mt-0.5">Série do Emissor ECF/POS</div>
+              <div className="text-slate-400 text-[11px] mt-0.5">Série do Documento Fiscal</div>
             </div>
 
             <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-              <span className="text-[10px] text-slate-500 font-semibold block uppercase">6. Número da NFC-e (nNF)</span>
+              <span className="text-[10px] text-slate-500 font-semibold block uppercase">6. Número do Documento (nNF)</span>
               <div className="text-sm font-mono text-emerald-300 font-bold mt-0.5">{parsed.number}</div>
               <div className="text-slate-400 text-[11px] mt-0.5">Número Sequencial: {doc.numero}</div>
             </div>
